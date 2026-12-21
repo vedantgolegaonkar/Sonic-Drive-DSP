@@ -80,10 +80,10 @@ class CarDspService : Service() {
             combine(
                 repository.stateFlow,
                 sessionMonitor.discoveredSessions,
-                routeMonitor.primaryRouteSummary
-            ) { persisted, sessions, routeSummary ->
-                Triple(persisted, sessions, routeSummary)
-            }.collect { (persisted, sessions, routeSummary) ->
+                routeMonitor.routes
+            ) { persisted, sessions, routes ->
+                Triple(persisted, sessions, routes)
+            }.collect { (persisted, sessions, routes) ->
                 latestState = persisted
                 val latestOpen = sessions.firstOrNull { it.isOpen && it.sessionId > 0 }
                 dspController.applyState(
@@ -95,9 +95,10 @@ class CarDspService : Service() {
 
                 val profileName = (BuiltInProfiles.ALL + persisted.customProfiles)
                     .firstOrNull { it.id == persisted.activeProfileId }?.name ?: "Custom"
+                val deviceName = routes.preferredRoute()?.userDisplayName() ?: "Detecting..."
 
                 if (persisted.dspEnabled) {
-                    promoteForeground(profileName, routeSummary)
+                    promoteForeground(profileName, deviceName)
                 } else {
                     demoteForeground()
                 }
